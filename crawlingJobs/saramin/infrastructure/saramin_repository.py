@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from datetime import datetime
+from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
@@ -62,19 +64,35 @@ class SaraminJobRepository(JobRepository):
         response.encoding = response.encoding or response.apparent_encoding or "utf-8"
         soup = BeautifulSoup(response.text, "html.parser")
         jobs: list[Job] = []
+        # Saramin list items are keyed by <div id="rec-<job_id>" class="list_item">.
         for item in soup.select("div.list_item"):
             job = self._parse_item(item)
             if job:
                 jobs.append(job)
         return jobs
 
+    def _dump_html(self, html: str) -> None:
+        try:
+            out_dir = Path("html")
+            out_dir.mkdir(parents=True, exist_ok=True)
+            page = str(self._params.get("page") or "1")
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            out_path = out_dir / f"saramin_page{page}_{ts}.html"
+            out_path.write_text(html, encoding="utf-8")
+        except OSError:
+            # Best-effort: don't break crawling if disk is read-only/full, etc.
+            return
+
     def _parse_item(self, item: Tag) -> Job | None:
-        job_id = item.get("id", "")
-        if job_id.startswith("rec-"):
-            job_id = job_id[4:]
+        raw_id = (item.get("id") or "").strip()
+        if not raw_id.startswith("rec-"):
+            return None
+        job_id = raw_id[4:]
+        if not job_id:
+            return None
 
         title_element = item.select_one("div.job_tit a span")
-        company_element = item.select_one("div.company_nm span.str_tit")
+        company_element = item.select_one("div.company_nm a.str_tit, div.company_nm span.str_tit")
         location_element = item.select_one("div.recruit_info p.work_place")
         career_element = item.select_one("div.recruit_info p.career")
         education_element = item.select_one("div.recruit_info p.education")

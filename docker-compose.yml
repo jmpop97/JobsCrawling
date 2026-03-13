@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ${JOB_DB_NAME:-crawling_jobs}
+      MYSQL_USER: ${JOB_DB_USER:-user}
+      MYSQL_PASSWORD: ${JOB_DB_PASSWORD:-pass}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - db_data:/var/lib/mysql
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env.default
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "main.py"]
+
+volumes:
+  db_data:

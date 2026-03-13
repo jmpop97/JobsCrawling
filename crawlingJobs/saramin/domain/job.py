@@ -19,7 +19,7 @@ class Job:
 
     def to_dict(self) -> dict[str, Union[str, List[str]]]:
         return {
-            "id": self.job_id,
+            "job_id": self.job_id,
             "title": self.title,
             "company": self.company,
             "location": self.location,
