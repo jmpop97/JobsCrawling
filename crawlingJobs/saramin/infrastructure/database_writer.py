@@ -44,7 +44,14 @@ class SaraminDatabaseWriter:
                 posted = self._parse_posted(job.posted)
                 deadline = self._parse_deadline(job.deadline)
 
-                connection.execute(
+                # Determine whether this is a new row before upsert.
+                # We only increment `saved` for newly inserted jobs.
+                existing_job_pk = connection.execute(
+                    text("SELECT id FROM jobs WHERE job_id = :job_id"),
+                    {"job_id": job_id},
+                ).scalar()
+
+                result = connection.execute(
                     text(
                         """
                         INSERT INTO jobs (job_id, title, company, link, posted, deadline)
@@ -69,11 +76,24 @@ class SaraminDatabaseWriter:
                     },
                 )
 
+                was_new = (
+                    existing_job_pk is None
+                    # MySQL drivers typically report 1 for insert, 2 for duplicate-update.
+                    # When rowcount is unavailable, fall back to the existence check above.
+                    and (result.rowcount is None or result.rowcount == 1)
+                )
+                if was_new:
+                    saved += 1
+                else:
+                    skipped += 1
+
                 # Resolve the surrogate PK for normalized tables.
-                job_pk = connection.execute(
-                    text("SELECT id FROM jobs WHERE job_id = :job_id"),
-                    {"job_id": job_id},
-                ).scalar()
+                job_pk = existing_job_pk
+                if not job_pk:
+                    job_pk = connection.execute(
+                        text("SELECT id FROM jobs WHERE job_id = :job_id"),
+                        {"job_id": job_id},
+                    ).scalar()
                 if not job_pk:
                     skipped += 1
                     continue
@@ -114,8 +134,6 @@ class SaraminDatabaseWriter:
                         text("INSERT INTO job_tags (job_id, tag) VALUES (:job_id, :tag)"),
                         [{"job_id": job_pk, "tag": tag} for tag in tags],
                     )
-
-                saved += 1
 
         return PersistResult(saved=saved, skipped=skipped)
 

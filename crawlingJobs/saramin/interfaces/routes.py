@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from flask import Blueprint, jsonify, request
 from flask.views import MethodView
@@ -29,55 +29,67 @@ class SaraminJobView(MethodView):
         self._repository_factory = repository_factory
 
     def get(self):
-        query_params = {
-            field: request.args.get(field)
-            for field in FILTERABLE_FIELDS
-        }
-        query_params = {
-            field: value
-            for field, value in query_params.items()
-            if value
-        }
+        query_params = _extract_query_params(request.args)
         repository = self._repository_factory(query_params)
-        jobs = list(repository.list_jobs())
-        payload: dict[str, object] = {"saramin": [job.to_dict() for job in jobs]}
-        persist_requested = _truthy(request.args.get("persist"))
-        if persist_requested and isinstance(repository, SaraminJobRepository):
-            try:
-                result = SaraminDatabaseWriter().save_jobs(jobs)
-                payload["persist"] = {
-                    "requested": True,
-                    "saved": result.saved,
-                    "skipped": result.skipped,
-                }
-            except Exception as exc:  # noqa: BLE001 - surface error without breaking crawl response
-                payload["persist"] = {
-                    "requested": True,
-                    "saved": 0,
-                    "skipped": 0,
-                    "error": str(exc),
-                }
-        elif persist_requested:
-            payload["persist"] = {
-                "requested": True,
-                "saved": 0,
-                "skipped": 0,
-                "error": "persist는 /saramin/ 엔드포인트에서만 지원합니다.",
-            }
-
-        if query_params:
-            payload["filters"] = query_params
+        payload = get_persist_payload(repository, query_params)
         return jsonify(payload)
+
+
+def _extract_query_params(args) -> dict[str, str]:
+    params = {
+        field: args.get(field)
+        for field in FILTERABLE_FIELDS
+    }
+    return {field: value for field, value in params.items() if value}
+
+
+def get_persist_payload(repository, query_params) -> dict[str, object] | None:
+    jobs = list(repository.list_jobs())
+    persist_payload = {}
+    try:
+        result = SaraminDatabaseWriter().save_jobs(jobs)
+        persist_payload = {
+            "requested": True,
+            "saved": result.saved,
+            "skipped": result.skipped,
+        }
+    except Exception as exc:  # noqa: BLE001 - surface error without breaking crawl response
+        persist_payload = {
+            "requested": True,
+            "saved": 0,
+            "skipped": 0,
+            "error": str(exc),
+        }
+    payload = _build_payload(
+        jobs=jobs,
+        query_params=query_params,
+        persist=persist_payload,
+    )
+    print(persist_payload)
+    return payload
+
+
+# Backward compatibility for earlier typo usages.
+_get_persist_payload = get_persist_payload
+
+
+def _build_payload(
+    *,
+    query_params: dict[str, str],
+    jobs: list[Any],
+    persist: dict[str, object] | None = None,
+) -> dict[str, object]:
+    payload: dict[str, object] = {"saramin": [job.to_dict() for job in jobs]}
+    if persist is not None:
+        payload["persist"] = persist
+    if query_params:
+        payload["filters"] = query_params
+    return payload
 
 
 def _default_repository_factory(filters: dict[str, str]) -> JobRepository:
     return SaraminJobRepository(params=filters)
 
-
-def _truthy(value: str | None) -> bool:
-    if value is None:
-        return False
-    return value.strip().lower() in {"1", "true", "yes", "y", "on"}
 
 
 def register_job_routes(

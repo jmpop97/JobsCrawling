@@ -14,7 +14,7 @@ class DatabaseJobRepository(JobRepository):
     """Read job listings directly from the relational jobs tables."""
 
     DEFAULT_PAGE = 1
-    DEFAULT_PAGE_COUNT = 50
+    DEFAULT_PAGE_COUNT = 10
     MAX_PAGE_COUNT = 200
     DELIMITER = "|||"
 
@@ -57,7 +57,12 @@ class DatabaseJobRepository(JobRepository):
                     WHERE tag.job_id = j.id
                 ) AS tags
             FROM jobs j
-            ORDER BY j.created_at DESC
+            ORDER BY
+                CAST(
+                    IF(INSTR(j.job_id, '_') > 0, SUBSTRING_INDEX(j.job_id, '_', -1), j.job_id)
+                    AS UNSIGNED
+                ) DESC,
+                j.job_id DESC
             LIMIT :limit
             OFFSET :offset
             """
@@ -67,6 +72,54 @@ class DatabaseJobRepository(JobRepository):
             "offset": offset,
             "sep": self.DELIMITER,
         }
+        with self._engine.connect() as connection:
+            records = connection.execute(query, params).mappings().all()
+        return [self._record_to_job(record) for record in records]
+
+    def list_jobs_by_job_ids(self, *, job_ids: list[str]) -> Iterable[Job]:
+        job_ids = [jid.strip() for jid in job_ids if isinstance(jid, str) and jid.strip()]
+        if not job_ids:
+            return []
+
+        placeholders = ", ".join([f":jid_{i}" for i in range(len(job_ids))])
+        query = text(
+            f"""
+            SELECT
+                j.id,
+                j.job_id,
+                j.title,
+                j.company,
+                j.link,
+                j.posted,
+                j.deadline,
+                (
+                    SELECT GROUP_CONCAT(location ORDER BY id SEPARATOR :sep)
+                    FROM job_locations loc
+                    WHERE loc.job_id = j.id
+                ) AS locations,
+                (
+                    SELECT GROUP_CONCAT(career ORDER BY id SEPARATOR :sep)
+                    FROM job_careers career
+                    WHERE career.job_id = j.id
+                ) AS careers,
+                (
+                    SELECT GROUP_CONCAT(tag ORDER BY id SEPARATOR :sep)
+                    FROM job_tags tag
+                    WHERE tag.job_id = j.id
+                ) AS tags
+            FROM jobs j
+            WHERE j.job_id IN ({placeholders})
+            ORDER BY
+                CAST(
+                    IF(INSTR(j.job_id, '_') > 0, SUBSTRING_INDEX(j.job_id, '_', -1), j.job_id)
+                    AS UNSIGNED
+                ) DESC,
+                j.job_id DESC
+            """
+        )
+        params: dict[str, object] = {"sep": self.DELIMITER}
+        for i, jid in enumerate(job_ids):
+            params[f"jid_{i}"] = jid
         with self._engine.connect() as connection:
             records = connection.execute(query, params).mappings().all()
         return [self._record_to_job(record) for record in records]

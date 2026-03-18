@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jobs</title>
+    <style>
+      :root{
+        --bg: #0b1020;
+        --panel: rgba(255,255,255,.06);
+        --panel2: rgba(255,255,255,.09);
+        --text: rgba(255,255,255,.92);
+        --muted: rgba(255,255,255,.70);
+        --line: rgba(255,255,255,.12);
+        --accent: #7dd3fc;
+        --accent2: #fbbf24;
+        --danger: #fb7185;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        --radius: 14px;
+      }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        padding-top: 74px; /* room for injected topbar.html */
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 15% 15%, rgba(125,211,252,.18), transparent 60%),
+          radial-gradient(800px 550px at 85% 0%, rgba(251,191,36,.14), transparent 55%),
+          radial-gradient(700px 550px at 75% 85%, rgba(251,113,133,.12), transparent 55%),
+          linear-gradient(180deg, #090d1a, var(--bg));
+      }
+      .wrap{
+        max-width: 1200px;
+        margin: 28px auto 60px;
+        padding: 0 16px;
+      }
+      header{
+        display:flex;
+        align-items:flex-end;
+        justify-content:space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+      h1{
+        margin:0;
+        font-size: 28px;
+        letter-spacing: .2px;
+      }
+      .sub{
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-family: var(--mono);
+      }
+      .panel{
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.26);
+      }
+      .controls{
+        display:grid;
+        grid-template-columns: 1fr 200px 220px 1fr;
+        gap: 10px;
+        align-items:end;
+      }
+      label{
+        display:block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      input, select, button{
+        width:100%;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(0,0,0,.22);
+        color: var(--text);
+        padding: 10px 12px;
+        outline: none;
+        font-size: 14px;
+      }
+      input::placeholder{ color: rgba(255,255,255,.45); }
+      input:focus, select:focus{
+        border-color: rgba(125,211,252,.55);
+        box-shadow: 0 0 0 3px rgba(125,211,252,.12);
+      }
+      button{
+        cursor:pointer;
+        background: linear-gradient(180deg, rgba(125,211,252,.22), rgba(125,211,252,.10));
+        border-color: rgba(125,211,252,.35);
+      }
+      button.secondary{
+        background: rgba(255,255,255,.06);
+        border-color: var(--line);
+      }
+      button:disabled{
+        opacity:.55;
+        cursor:not-allowed;
+      }
+      .row{
+        display:flex;
+        gap: 10px;
+        align-items:center;
+        justify-content:space-between;
+        margin-top: 10px;
+      }
+      .status{
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .status strong{ color: var(--text); font-weight: 600; }
+      .error{
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--danger);
+        white-space: pre-wrap;
+      }
+      .tableWrap{
+        margin-top: 14px;
+        overflow:auto;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+      }
+      table{
+        width:100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        min-width: 980px;
+        background: rgba(0,0,0,.18);
+      }
+      thead th{
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        text-align:left;
+        font-size: 12px;
+        color: rgba(255,255,255,.78);
+        background: rgba(12, 16, 32, .86);
+        border-bottom: 1px solid var(--line);
+        padding: 10px 10px;
+        letter-spacing: .2px;
+      }
+      tbody td{
+        border-bottom: 1px solid rgba(255,255,255,.08);
+        padding: 10px 10px;
+        vertical-align: top;
+        font-size: 13px;
+        color: rgba(255,255,255,.88);
+      }
+      tbody tr:hover td{ background: rgba(255,255,255,.04); }
+      .mono{ font-family: var(--mono); color: rgba(255,255,255,.75); }
+      a{
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover{ text-decoration: underline; }
+      .title{
+        font-weight: 650;
+        color: rgba(255,255,255,.94);
+      }
+      .badges{ display:flex; gap:6px; flex-wrap: wrap; margin-top: 6px; }
+      .badge{
+        font-size: 11px;
+        line-height: 1;
+        padding: 6px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(255,255,255,.06);
+        color: rgba(255,255,255,.80);
+        font-family: var(--mono);
+      }
+      .badge.hot{
+        border-color: rgba(251,191,36,.35);
+        background: rgba(251,191,36,.10);
+        color: rgba(255,231,186,.92);
+      }
+      button.starBtn{
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display:inline-grid;
+        place-items:center;
+        font-size: 18px;
+        line-height: 1;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(0,0,0,.22);
+        color: rgba(255,255,255,.88);
+        cursor: pointer;
+      }
+      button.starBtn.on{
+        border-color: rgba(251,191,36,.55);
+        box-shadow: 0 0 0 3px rgba(251,191,36,.12);
+        background: linear-gradient(180deg, rgba(251,191,36,.22), rgba(251,191,36,.10));
+        color: rgba(255,231,186,.95);
+      }
+      button.starBtn:disabled{
+        opacity: .45;
+        cursor:not-allowed;
+        box-shadow: none;
+      }
+      .pagination{
+        display:flex;
+        gap: 8px;
+        align-items:center;
+        justify-content:flex-end;
+      }
+      .pagination .pill{
+        width:auto;
+        padding: 10px 12px;
+        border-radius: 999px;
+        font-family: var(--mono);
+        font-size: 12px;
+        background: rgba(255,255,255,.06);
+      }
+
+      @media (max-width: 980px){
+        header{ align-items:flex-start; flex-direction: column; }
+        .controls{ grid-template-columns: 1fr 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="jobs-topbar-mount"></div>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>채용 공고</h1>
+          <div class="sub" id="apiHint">API: /job/</div>
+        </div>
+        <div class="pagination">
+          <button class="secondary" id="prevBtn" type="button">Prev</button>
+          <div class="pill" id="pagePill">page 1</div>
+          <button class="secondary" id="nextBtn" type="button">Next</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="controls">
+          <div>
+            <label for="search">검색 (제목/회사/지역/태그)</label>
+            <input id="search" type="text" placeholder="예: 파이썬, 서울, 데이터, 보안" />
+          </div>
+          <div>
+            <label for="pageCount">page_count (max 200)</label>
+            <input id="pageCount" type="number" min="1" max="200" step="1" />
+          </div>
+          <div>
+            <label for="endpoint">데이터 소스</label>
+            <select id="endpoint">
+              <option value="/job/">DB: /job/</option>
+              <option value="/saramin/">Live: /saramin/ (persist 포함)</option>
+            </select>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="reloadBtn" type="button">Reload</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="status" id="status">ready</div>
+          <div class="status"><span class="mono">Tip:</span> URL에 `?page=2&page_count=10&q=보안` 같이 붙여서 공유할 수 있습니다.</div>
+        </div>
+        <div class="error" id="error" hidden></div>
+
+        <div class="tableWrap">
+          <table aria-label="jobs table">
+            <thead>
+              <tr>
+                <th style="width: 54px;">★</th>
+                <th style="width: 110px;">Posted</th>
+                <th style="width: 110px;">Deadline</th>
+                <th>Title / Company</th>
+                <th style="width: 240px;">Location</th>
+                <th style="width: 180px;">Career</th>
+                <th style="width: 230px;">Tags</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="row">
+          <div class="status mono"> </div>
+          <div class="pagination">
+            <button class="secondary" id="bottomPrevBtn" type="button">Prev</button>
+            <div class="pill" id="bottomPagePill">page 1</div>
+            <button class="secondary" id="bottomNextBtn" type="button">Next</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const TOPBAR_USER_KEY = "jobs.user_id";
+      const GUEST_STATUSES_KEY = "jobs.guest_job_statuses";
+
+      function getUserId(){
+        return (localStorage.getItem(TOPBAR_USER_KEY) || "").trim();
+      }
+
+      function readGuestStatuses(){
+        try{
+          const raw = localStorage.getItem(GUEST_STATUSES_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return (parsed && typeof parsed === "object") ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function writeGuestStatuses(next){
+        try{
+          localStorage.setItem(GUEST_STATUSES_KEY, JSON.stringify(next || {}));
+        } catch {
+          // ignore
+        }
+      }
+
+      function setGuestStatus(jobId, action, enabled){
+        const all = readGuestStatuses();
+        const cur = (all[jobId] && typeof all[jobId] === "object") ? all[jobId] : {};
+        const next = { ...cur };
+        if (enabled) next[action] = true;
+        else delete next[action];
+        if (Object.keys(next).length === 0) delete all[jobId];
+        else all[jobId] = next;
+        writeGuestStatuses(all);
+        return all[jobId] || {};
+      }
+
+      async function injectTopbar(){
+        const mount = document.getElementById("jobs-topbar-mount");
+        if (!mount) return;
+        try{
+          const res = await fetch("../topbar.html", { headers: { "Accept": "text/html" } });
+          if (!res.ok) return;
+          mount.innerHTML = await res.text();
+          syncTopbar();
+        } catch {
+          // ignore: topbar is optional
+        }
+      }
+
+      function getApiOriginFromQuery(){
+        const u = new URL(location.href);
+        const api = (u.searchParams.get("api_origin") || "").trim();
+        return api;
+      }
+
+      function syncTopbar(){
+        const userEl = document.getElementById("jobsTopbarUser");
+        const loginEl = document.getElementById("jobsTopbarLogin");
+        const logoutEl = document.getElementById("jobsTopbarLogout");
+
+        if (!userEl || !loginEl || !logoutEl) return;
+
+        const userId = getUserId();
+        const apiOrigin = getApiOriginFromQuery();
+
+        userEl.textContent = userId ? userId : "(guest)";
+        loginEl.style.display = userId ? "none" : "inline";
+        logoutEl.style.display = userId ? "inline" : "none";
+
+        const links = document.querySelectorAll(".jobs-topbar a[data-jobs-link]");
+        links.forEach((a) => {
+          try{
+            const url = new URL(a.getAttribute("href"), location.origin);
+            if (apiOrigin) url.searchParams.set("api_origin", apiOrigin);
+            a.setAttribute("href", url.pathname + url.search + url.hash);
+          } catch {
+            // ignore
+          }
+        });
+
+        logoutEl.onclick = (e) => {
+          e.preventDefault();
+          localStorage.removeItem(TOPBAR_USER_KEY);
+          syncTopbar();
+          // After logout, keep UI working using guest statuses.
+          lastStatuses = readGuestStatuses();
+          renderTable(lastJobs);
+        };
+      }
+
+      function escapeHtml(s){
+        return String(s ?? "")
+          .replaceAll("&","&amp;")
+          .replaceAll("<","&lt;")
+          .replaceAll(">","&gt;")
+          .replaceAll("\"","&quot;")
+          .replaceAll("'","&#039;");
+      }
+
+      function clampInt(n, min, max, fallback){
+        const v = Number.parseInt(String(n ?? ""), 10);
+        if (!Number.isFinite(v)) return fallback;
+        return Math.max(min, Math.min(max, v));
+      }
+
+      const els = {
+        tbody: document.getElementById("tbody"),
+        search: document.getElementById("search"),
+        pageCount: document.getElementById("pageCount"),
+        endpoint: document.getElementById("endpoint"),
+        reloadBtn: document.getElementById("reloadBtn"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        bottomPrevBtn: document.getElementById("bottomPrevBtn"),
+        bottomNextBtn: document.getElementById("bottomNextBtn"),
+        status: document.getElementById("status"),
+        error: document.getElementById("error"),
+        pagePill: document.getElementById("pagePill"),
+        bottomPagePill: document.getElementById("bottomPagePill"),
+        apiHint: document.getElementById("apiHint"),
+      };
+
+      const urlState = new URL(window.location.href);
+      const state = {
+        page: clampInt(urlState.searchParams.get("page"), 1, 999999, 1),
+        page_count: clampInt(urlState.searchParams.get("page_count"), 1, 200, 10),
+        q: (urlState.searchParams.get("q") ?? "").trim(),
+        endpoint: (urlState.searchParams.get("endpoint") ?? "/job/").trim() || "/job/",
+        api_origin: (urlState.searchParams.get("api_origin") ?? "").trim(),
+      };
+
+      let lastJobs = [];
+      let lastStatuses = {};
+      let loading = false;
+
+      function normalizeApiOrigin(raw){
+        const s = String(raw ?? "").trim();
+        if (!s) return "http://127.0.0.1:5000";
+        if (s.includes("://")) return s.replace(/\/+$/, "");
+        return ("http://" + s).replace(/\/+$/, "");
+      }
+
+      function syncControls(){
+        els.pageCount.value = String(state.page_count);
+        els.search.value = state.q;
+        els.endpoint.value = (state.endpoint === "/saramin/") ? "/saramin/" : "/job/";
+        els.pagePill.textContent = "page " + String(state.page);
+        els.bottomPagePill.textContent = "page " + String(state.page);
+        els.apiHint.textContent = "API: " + normalizeApiOrigin(state.api_origin) + els.endpoint.value;
+      }
+
+      function setStatus(msg){
+        els.status.innerHTML = msg;
+      }
+
+      function setError(msg){
+        if (!msg){
+          els.error.hidden = true;
+          els.error.textContent = "";
+          return;
+        }
+        els.error.hidden = false;
+        els.error.textContent = String(msg);
+      }
+
+      function applyStatusUpdate(jobId, action, enabled, serverStatus){
+        const cur = (lastStatuses[jobId] && typeof lastStatuses[jobId] === "object") ? lastStatuses[jobId] : {};
+        if (serverStatus && typeof serverStatus === "object"){
+          lastStatuses[jobId] = { ...cur, ...serverStatus, [action]: !!enabled };
+          return;
+        }
+        lastStatuses[jobId] = { ...cur, [action]: !!enabled };
+      }
+
+      async function fetchStatuses(jobIds){
+        const userId = getUserId();
+        if (!userId){
+          const all = readGuestStatuses();
+          const out = {};
+          jobIds.forEach((id) => {
+            if (all && all[id]) out[id] = all[id];
+          });
+          return out;
+        }
+        const url = new URL("/user/job/status/batch", normalizeApiOrigin(state.api_origin));
+        const res = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ id: userId, job_ids: jobIds }),
+        });
+        if (!res.ok) return {};
+        const data = await res.json().catch(() => ({}));
+        return (data && data.statuses) ? data.statuses : {};
+      }
+
+      async function toggleAction(jobId, action, enabled){
+        const userId = getUserId();
+        if (!userId){
+          return setGuestStatus(jobId, action, enabled);
+        }
+        const url = new URL("/user/job/mark", normalizeApiOrigin(state.api_origin));
+        const res = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ id: userId, job_id: jobId, action, enabled }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok){
+          throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+        }
+        return (data && data.status) ? data.status : null;
+      }
+
+      function hydrateStars(){
+        document.querySelectorAll('button.starBtn').forEach((btn) => {
+          const jobId = (btn.getAttribute("data-job-id") || "").trim();
+          if (!jobId){
+            btn.disabled = true;
+            btn.classList.remove("on");
+            btn.textContent = "☆";
+            btn.setAttribute("title", "bookmark");
+            btn.setAttribute("aria-label", "bookmark");
+            return;
+          }
+
+          const st = lastStatuses[jobId] || {};
+          const on = !!st.bookmarked;
+          btn.classList.toggle("on", on);
+          btn.textContent = on ? "★" : "☆";
+          btn.setAttribute("title", on ? "bookmarked" : "bookmark");
+          btn.setAttribute("aria-label", on ? "bookmarked" : "bookmark");
+          btn.disabled = false;
+
+          if (btn.dataset.bound === "1") return;
+          btn.dataset.bound = "1";
+          btn.addEventListener("click", async () => {
+            const nextEnabled = !btn.classList.contains("on");
+            btn.disabled = true;
+            setError("");
+            try{
+              const nextStatus = await toggleAction(jobId, "bookmarked", nextEnabled);
+              applyStatusUpdate(jobId, "bookmarked", nextEnabled, nextStatus);
+              btn.classList.toggle("on", nextEnabled);
+              btn.textContent = nextEnabled ? "★" : "☆";
+              btn.setAttribute("title", nextEnabled ? "bookmarked" : "bookmark");
+              btn.setAttribute("aria-label", nextEnabled ? "bookmarked" : "bookmark");
+            } catch (e){
+              setError(e && e.message ? e.message : String(e));
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function buildApiUrl(){
+        const ep = els.endpoint.value;
+        const u = new URL(ep, normalizeApiOrigin(state.api_origin));
+        u.searchParams.set("page", String(state.page));
+        u.searchParams.set("page_count", String(state.page_count));
+        if (ep === "/saramin/"){
+          // Live endpoint returns results under "saramin" and includes persist info.
+          u.searchParams.set("persist", "1");
+        }
+        return u.toString();
+      }
+
+      function updateUrlBar(){
+        const u = new URL(window.location.href);
+        u.searchParams.set("page", String(state.page));
+        u.searchParams.set("page_count", String(state.page_count));
+        if (state.q) u.searchParams.set("q", state.q);
+        else u.searchParams.delete("q");
+        u.searchParams.set("endpoint", els.endpoint.value);
+        if (state.api_origin) u.searchParams.set("api_origin", state.api_origin);
+        else u.searchParams.delete("api_origin");
+        history.replaceState(null, "", u.toString());
+      }
+
+      function matchesQuery(job, q){
+        if (!q) return true;
+        const needle = q.toLowerCase();
+        const hay = [
+          job.title, job.company, job.location, job.career,
+          Array.isArray(job.tags) ? job.tags.join(" ") : ""
+        ].join(" ").toLowerCase();
+        return hay.includes(needle);
+      }
+
+      function renderTable(jobs){
+        const q = (state.q ?? "").trim();
+        const filtered = jobs.filter(j => matchesQuery(j, q));
+        els.tbody.innerHTML = filtered.map(job => {
+          const jobIdRaw = String(job.job_id || "").trim();
+          const jobIdAttr = escapeHtml(jobIdRaw);
+          const st = jobIdRaw ? (lastStatuses[jobIdRaw] || {}) : {};
+          const starOn = !!st.bookmarked;
+          const title = escapeHtml(job.title);
+          const company = escapeHtml(job.company);
+          const location = escapeHtml(job.location);
+          const career = escapeHtml(job.career);
+          const posted = escapeHtml(job.posted);
+          const deadline = escapeHtml(job.deadline);
+          const link = escapeHtml(job.link || "");
+          const tags = Array.isArray(job.tags) ? job.tags : [];
+          const tagBadges = tags.slice(0, 12).map(t => {
+            const hot = String(t).length <= 3 ? " hot" : "";
+            return '<span class="badge' + hot + '">' + escapeHtml(t) + "</span>";
+          }).join("");
+
+          const titleHtml = link
+            ? '<a class="title" target="_blank" rel="noopener noreferrer" href="' + link + '">' + title + "</a>"
+            : '<span class="title">' + title + "</span>";
+
+          const companyHtml = company ? ('<div class="mono">' + company + "</div>") : "";
+          const meta = '<div class="badges">' + tagBadges + "</div>";
+          const starBtn = (
+            '<button type="button" class="starBtn' + (starOn ? " on" : "") + '"' +
+              (jobIdRaw ? (' data-job-id="' + jobIdAttr + '"') : "") +
+              (jobIdRaw ? "" : " disabled") +
+              ' aria-label="bookmark" title="bookmark">' +
+              (starOn ? "★" : "☆") +
+            "</button>"
+          );
+
+          return (
+            "<tr>" +
+              "<td>" + starBtn + "</td>" +
+              '<td class="mono">' + posted + "</td>" +
+              '<td class="mono">' + deadline + "</td>" +
+              "<td>" + titleHtml + companyHtml + "</td>" +
+              "<td>" + location + "</td>" +
+              "<td>" + career + "</td>" +
+              "<td>" + meta + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        setStatus(
+          '<strong>' + String(filtered.length) + "</strong> shown" +
+          " (loaded " + String(jobs.length) + ")"
+        );
+
+        hydrateStars();
+      }
+
+      async function load(){
+        if (loading) return;
+        loading = true;
+        setError("");
+        els.reloadBtn.disabled = true;
+        els.prevBtn.disabled = true;
+        els.nextBtn.disabled = true;
+        els.bottomPrevBtn.disabled = true;
+        els.bottomNextBtn.disabled = true;
+        setStatus("loading...");
+
+        try{
+          const apiUrl = buildApiUrl();
+          const res = await fetch(apiUrl, { headers: { "Accept": "application/json" } });
+          if (!res.ok){
+            const text = await res.text();
+            throw new Error("HTTP " + res.status + " " + res.statusText + "\\n" + text);
+          }
+          const data = await res.json();
+          const jobs = data.jobs || data.saramin || [];
+          lastJobs = Array.isArray(jobs) ? jobs : [];
+          const ids = lastJobs.map(j => String(j.job_id || "").trim()).filter(Boolean);
+          lastStatuses = await fetchStatuses(ids);
+          renderTable(lastJobs);
+        } catch (e){
+          lastJobs = [];
+          lastStatuses = {};
+          els.tbody.innerHTML = "";
+          setStatus("failed");
+          setError(e && e.message ? e.message : String(e));
+        } finally {
+          loading = false;
+          els.reloadBtn.disabled = false;
+          els.prevBtn.disabled = state.page <= 1;
+          els.nextBtn.disabled = false;
+          els.bottomPrevBtn.disabled = state.page <= 1;
+          els.bottomNextBtn.disabled = false;
+          els.pagePill.textContent = "page " + String(state.page);
+          els.bottomPagePill.textContent = "page " + String(state.page);
+          updateUrlBar();
+        }
+      }
+
+      function initEvents(){
+        els.reloadBtn.addEventListener("click", () => load());
+        const goPrev = () => {
+          state.page = Math.max(1, state.page - 1);
+          syncControls();
+          load();
+        };
+        const goNext = () => {
+          state.page = state.page + 1;
+          syncControls();
+          load();
+        };
+        els.prevBtn.addEventListener("click", goPrev);
+        els.nextBtn.addEventListener("click", goNext);
+        els.bottomPrevBtn.addEventListener("click", goPrev);
+        els.bottomNextBtn.addEventListener("click", goNext);
+
+        els.pageCount.addEventListener("change", () => {
+          state.page_count = clampInt(els.pageCount.value, 1, 200, 10);
+          state.page = 1;
+          syncControls();
+          load();
+        });
+        els.endpoint.addEventListener("change", () => {
+          state.endpoint = els.endpoint.value;
+          state.page = 1;
+          syncControls();
+          load();
+        });
+        els.search.addEventListener("input", () => {
+          state.q = (els.search.value ?? "").trim();
+          updateUrlBar();
+          renderTable(lastJobs);
+        });
+      }
+
+      injectTopbar();
+      syncControls();
+      initEvents();
+      load();
+    </script>
+  </body>
+</html>

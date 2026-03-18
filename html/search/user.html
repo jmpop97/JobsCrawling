@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>추천 | Jobs</title>
+    <style>
+      :root{
+        --bg: #0b1020;
+        --panel: rgba(255,255,255,.06);
+        --panel2: rgba(255,255,255,.09);
+        --text: rgba(255,255,255,.92);
+        --muted: rgba(255,255,255,.70);
+        --line: rgba(255,255,255,.12);
+        --accent: #7dd3fc;
+        --accent2: #fbbf24;
+        --danger: #fb7185;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        --radius: 14px;
+      }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        padding-top: 74px; /* room for injected topbar.html */
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 15% 15%, rgba(125,211,252,.18), transparent 60%),
+          radial-gradient(800px 550px at 85% 0%, rgba(251,191,36,.14), transparent 55%),
+          radial-gradient(700px 550px at 75% 85%, rgba(251,113,133,.12), transparent 55%),
+          linear-gradient(180deg, #090d1a, var(--bg));
+      }
+      .wrap{
+        max-width: 1200px;
+        margin: 28px auto 60px;
+        padding: 0 16px;
+      }
+      header{
+        display:flex;
+        align-items:flex-end;
+        justify-content:space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+      h1{
+        margin:0;
+        font-size: 28px;
+        letter-spacing: .2px;
+      }
+      .sub{
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-family: var(--mono);
+      }
+      .panel{
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.26);
+      }
+      .row{
+        display:flex;
+        gap: 10px;
+        align-items:center;
+        justify-content:space-between;
+        margin-top: 10px;
+      }
+      .status{
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .status strong{ color: var(--text); font-weight: 600; }
+      .error{
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--danger);
+        white-space: pre-wrap;
+        margin-top: 10px;
+      }
+      .tableWrap{
+        margin-top: 14px;
+        overflow:auto;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+      }
+      table{
+        width:100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        min-width: 980px;
+        background: rgba(0,0,0,.18);
+      }
+      thead th{
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        text-align:left;
+        font-size: 12px;
+        color: rgba(255,255,255,.78);
+        background: rgba(12, 16, 32, .86);
+        border-bottom: 1px solid var(--line);
+        padding: 10px 10px;
+        letter-spacing: .2px;
+      }
+      tbody td{
+        border-bottom: 1px solid rgba(255,255,255,.08);
+        padding: 10px 10px;
+        vertical-align: top;
+        font-size: 13px;
+        color: rgba(255,255,255,.88);
+      }
+      tbody tr:hover td{ background: rgba(255,255,255,.04); }
+      .mono{ font-family: var(--mono); color: rgba(255,255,255,.75); }
+      a{
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover{ text-decoration: underline; }
+      .title{
+        font-weight: 650;
+        color: rgba(255,255,255,.94);
+      }
+      .badges{ display:flex; gap:6px; flex-wrap: wrap; margin-top: 6px; }
+      .badge{
+        font-size: 11px;
+        line-height: 1;
+        padding: 6px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(255,255,255,.06);
+        color: rgba(255,255,255,.80);
+        font-family: var(--mono);
+      }
+      .badge.hot{
+        border-color: rgba(251,191,36,.35);
+        background: rgba(251,191,36,.10);
+        color: rgba(255,231,186,.92);
+      }
+      .badge.ok{
+        border-color: rgba(125,211,252,.35);
+        background: rgba(125,211,252,.10);
+        color: rgba(220, 247, 255, .95);
+      }
+      button.actionBtn{
+        width:auto;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(125,211,252,.22), rgba(125,211,252,.10));
+        border-color: rgba(125,211,252,.35);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button.actionBtn.secondary{
+        background: rgba(255,255,255,.06);
+        border-color: var(--line);
+      }
+      button.actionBtn:disabled{
+        opacity: .55;
+        cursor:not-allowed;
+      }
+      .sectionTitle{
+        margin: 18px 0 10px;
+        font-size: 16px;
+        letter-spacing: .2px;
+      }
+      button.starBtn{
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display:inline-grid;
+        place-items:center;
+        font-size: 18px;
+        line-height: 1;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(0,0,0,.22);
+        color: rgba(255,255,255,.88);
+        cursor: pointer;
+      }
+      button.starBtn.on{
+        border-color: rgba(251,191,36,.55);
+        box-shadow: 0 0 0 3px rgba(251,191,36,.12);
+        background: linear-gradient(180deg, rgba(251,191,36,.22), rgba(251,191,36,.10));
+        color: rgba(255,231,186,.95);
+      }
+      button.starBtn:disabled{
+        opacity: .45;
+        cursor:not-allowed;
+        box-shadow: none;
+      }
+      .apActions{
+        display:flex;
+        align-items:center;
+        gap: 8px;
+      }
+      button.removeAppliedBtn{
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display:inline-grid;
+        place-items:center;
+        font-size: 16px;
+        line-height: 1;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(0,0,0,.22);
+        color: rgba(251,113,133,.95);
+        cursor: pointer;
+      }
+      button.removeAppliedBtn:hover{
+        border-color: rgba(251,113,133,.55);
+        box-shadow: 0 0 0 3px rgba(251,113,133,.12);
+      }
+      button.removeAppliedBtn:disabled{
+        opacity: .45;
+        cursor:not-allowed;
+        box-shadow: none;
+      }
+
+      @media (max-width: 980px){
+        header{ align-items:flex-start; flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="jobs-topbar-mount"></div>
+
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>추천</h1>
+          <div class="sub">안 본 공고 최신 5개</div>
+        </div>
+      </header>
+
+      <div class="panel">
+        <div class="row">
+          <div class="status" id="status">loading...</div>
+          <div class="status">
+            <button class="actionBtn secondary" id="refreshBtn" type="button">새로고침</button>
+            <span class="mono" style="margin-left:10px;">Tip:</span> 링크 클릭 시 자동으로 <strong>신청함</strong> 처리됩니다.
+          </div>
+        </div>
+        <div id="err" class="error" style="display:none"></div>
+
+        <div class="tableWrap">
+          <table aria-label="recommended jobs table">
+            <thead>
+              <tr>
+                <th style="width: 54px;">★</th>
+                <th style="width: 110px;">Posted</th>
+                <th style="width: 110px;">Deadline</th>
+                <th>Title / Company</th>
+                <th style="width: 240px;">Location</th>
+                <th style="width: 180px;">Career</th>
+                <th style="width: 230px;">Tags</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 class="sectionTitle">북마크</h2>
+      <div class="panel">
+        <div class="row">
+          <div class="status" id="bmStatus">loading...</div>
+          <div class="status"><span class="mono">Tip:</span> 별표를 다시 누르면 북마크가 취소됩니다.</div>
+        </div>
+        <div id="bmErr" class="error" style="display:none"></div>
+
+        <div class="tableWrap">
+          <table aria-label="bookmarked jobs table">
+            <thead>
+              <tr>
+                <th style="width: 54px;">★</th>
+                <th style="width: 110px;">Posted</th>
+                <th style="width: 110px;">Deadline</th>
+                <th>Title / Company</th>
+                <th style="width: 240px;">Location</th>
+                <th style="width: 180px;">Career</th>
+                <th style="width: 230px;">Tags</th>
+              </tr>
+            </thead>
+            <tbody id="bmTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 class="sectionTitle">신청함</h2>
+      <div class="panel">
+        <div class="row">
+          <div class="status" id="apStatus">loading...</div>
+          <div class="status"><span class="mono">Tip:</span> 링크를 클릭하면 자동으로 신청함에 추가됩니다.</div>
+        </div>
+        <div id="apErr" class="error" style="display:none"></div>
+
+        <div class="tableWrap">
+          <table aria-label="applied jobs table">
+            <thead>
+              <tr>
+                <th style="width: 92px;">X / ★</th>
+                <th style="width: 110px;">Posted</th>
+                <th style="width: 110px;">Deadline</th>
+                <th>Title / Company</th>
+                <th style="width: 240px;">Location</th>
+                <th style="width: 180px;">Career</th>
+                <th style="width: 230px;">Tags</th>
+              </tr>
+            </thead>
+            <tbody id="apTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const TOPBAR_USER_KEY = "jobs.user_id";
+      const GUEST_STATUSES_KEY = "jobs.guest_job_statuses";
+      const RECOMMEND_POOL_COUNT = 100;
+      const RECOMMEND_COUNT = 5;
+
+      function escapeHtml(s){
+        return String(s ?? "")
+          .replaceAll("&","&amp;")
+          .replaceAll("<","&lt;")
+          .replaceAll(">","&gt;")
+          .replaceAll("\"","&quot;")
+          .replaceAll("'","&#039;");
+      }
+
+      function getApiOrigin(){
+        const u = new URL(location.href);
+        const api = (u.searchParams.get("api_origin") || "").trim();
+        if (api) return api;
+        if (location.port && location.port !== "5000"){
+          return location.protocol + "//" + location.hostname + ":5000";
+        }
+        return "";
+      }
+
+      function getUserId(){
+        return (localStorage.getItem(TOPBAR_USER_KEY) || "").trim();
+      }
+
+      function readGuestStatuses(){
+        try{
+          const raw = localStorage.getItem(GUEST_STATUSES_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return (parsed && typeof parsed === "object") ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function writeGuestStatuses(next){
+        try{
+          localStorage.setItem(GUEST_STATUSES_KEY, JSON.stringify(next || {}));
+        } catch {
+          // ignore
+        }
+      }
+
+      function setGuestStatus(jobId, action, enabled){
+        const all = readGuestStatuses();
+        const cur = (all[jobId] && typeof all[jobId] === "object") ? all[jobId] : {};
+        const next = { ...cur };
+        if (enabled){
+          next[action] = true;
+        } else {
+          delete next[action];
+        }
+        if (Object.keys(next).length === 0){
+          delete all[jobId];
+        } else {
+          all[jobId] = next;
+        }
+        writeGuestStatuses(all);
+        return all[jobId] || {};
+      }
+
+      function setError(text, elId){
+        const el = document.getElementById(elId || "err");
+        if (!text){
+          el.style.display = "none";
+          el.textContent = "";
+          return;
+        }
+        el.style.display = "block";
+        el.textContent = text;
+      }
+
+      function setStatus(text, elId){
+        document.getElementById(elId || "status").textContent = text;
+      }
+
+      async function injectTopbar(){
+        const mount = document.getElementById("jobs-topbar-mount");
+        try{
+          const res = await fetch("../topbar.html", { headers: { "Accept": "text/html" } });
+          if (!res.ok) return;
+          mount.innerHTML = await res.text();
+          syncTopbarLinks();
+          syncTopbarUser();
+        } catch {
+          // optional
+        }
+      }
+
+      function syncTopbarLinks(){
+        const apiOrigin = (new URL(location.href)).searchParams.get("api_origin") || "";
+        if (!apiOrigin) return;
+        const links = document.querySelectorAll(".jobs-topbar a[data-jobs-link]");
+        links.forEach((a) => {
+          try{
+            const url = new URL(a.getAttribute("href"), location.origin);
+            url.searchParams.set("api_origin", apiOrigin);
+            a.setAttribute("href", url.pathname + url.search + url.hash);
+          } catch {}
+        });
+      }
+
+      function syncTopbarUser(){
+        const userId = getUserId();
+        const userEl = document.getElementById("jobsTopbarUser");
+        const loginEl = document.getElementById("jobsTopbarLogin");
+        const logoutEl = document.getElementById("jobsTopbarLogout");
+        if (userEl) userEl.textContent = userId ? userId : "(guest)";
+        if (loginEl) loginEl.style.display = userId ? "none" : "inline";
+        if (logoutEl) logoutEl.style.display = userId ? "inline" : "none";
+        if (logoutEl){
+          logoutEl.onclick = (e) => {
+            e.preventDefault();
+            localStorage.removeItem(TOPBAR_USER_KEY);
+            syncTopbarUser();
+            // switch to guest statuses after logout
+            lastStatuses = readGuestStatuses();
+            renderTable(lastJobs);
+            refreshBookmarkedSection();
+            refreshAppliedSection();
+          };
+        }
+      }
+
+      async function fetchLatestJobs(pageCount){
+        const apiOrigin = getApiOrigin();
+        const cnt = Number.isFinite(Number(pageCount)) ? Number(pageCount) : RECOMMEND_POOL_COUNT;
+        const clamped = Math.max(1, Math.min(200, Math.floor(cnt)));
+        const url = (apiOrigin ? apiOrigin : "") + "/job/?page=1&page_count=" + String(clamped);
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!res.ok){
+          const text = await res.text();
+          throw new Error("HTTP " + res.status + " " + res.statusText + "\\n" + text);
+        }
+        const data = await res.json();
+        return Array.isArray(data.jobs) ? data.jobs : [];
+      }
+
+      async function fetchStatuses(jobIds){
+        const userId = getUserId();
+        if (!userId){
+          const all = readGuestStatuses();
+          const out = {};
+          jobIds.forEach((id) => {
+            if (all && all[id]) out[id] = all[id];
+          });
+          return out;
+        }
+        const apiOrigin = getApiOrigin();
+        const url = (apiOrigin ? apiOrigin : "") + "/user/job/status/batch";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ id: userId, job_ids: jobIds }),
+        });
+        if (!res.ok) return {};
+        const data = await res.json().catch(() => ({}));
+        return (data && data.statuses) ? data.statuses : {};
+      }
+
+      async function toggleAction(jobId, action, enabled, opts){
+        const userId = getUserId();
+        if (!userId){
+          const redirect = !(opts && opts.redirectIfGuest === false);
+          if (redirect){
+            const apiOrigin = (new URL(location.href)).searchParams.get("api_origin");
+            const next = "/user/login.html" + (apiOrigin ? ("?api_origin=" + encodeURIComponent(apiOrigin)) : "");
+            location.href = next;
+            return null;
+          }
+          return setGuestStatus(jobId, action, enabled);
+        }
+        const apiOrigin = getApiOrigin();
+        const url = (apiOrigin ? apiOrigin : "") + "/user/job/mark";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ id: userId, job_id: jobId, action, enabled }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok){
+          throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+        }
+        return (data && data.status) ? data.status : null;
+      }
+
+      let lastJobs = [];
+      let lastStatuses = {};
+      let lastBookmarkedJobs = [];
+      let lastAppliedJobs = [];
+
+      function applyStatusUpdate(jobId, action, enabled, serverStatus){
+        const cur = (lastStatuses[jobId] && typeof lastStatuses[jobId] === "object") ? lastStatuses[jobId] : {};
+        if (serverStatus && typeof serverStatus === "object"){
+          // Merge in case the server returns partial fields.
+          lastStatuses[jobId] = { ...cur, ...serverStatus, [action]: !!enabled };
+          return;
+        }
+        lastStatuses[jobId] = { ...cur, [action]: !!enabled };
+      }
+
+      async function refreshRecommended(opts){
+        const markViewed = !!(opts && opts.markViewed);
+        setError("");
+        setStatus("loading...");
+        try{
+          const pool = await fetchLatestJobs(RECOMMEND_POOL_COUNT);
+          const ids = pool.map(j => String(j.job_id || "").trim()).filter(Boolean);
+          const statuses = await fetchStatuses(ids);
+
+          const unviewed = pool.filter((job) => {
+            const jid = String(job.job_id || "").trim();
+            if (!jid) return true;
+            const st = statuses[jid] || {};
+            return !st.viewed;
+          });
+
+          const picked = unviewed.slice(0, RECOMMEND_COUNT);
+          lastJobs = picked;
+
+          // Keep statuses for the pool so star/applied badges are consistent while browsing.
+          lastStatuses = { ...lastStatuses, ...statuses };
+          renderTable(lastJobs);
+
+          if (markViewed){
+            // Define "viewed" as "was shown in the recommendation list".
+            for (const job of picked){
+              const jid = String(job.job_id || "").trim();
+              if (!jid) continue;
+              try{
+                const nextStatus = await toggleAction(jid, "viewed", true, { redirectIfGuest: false });
+                applyStatusUpdate(jid, "viewed", true, nextStatus);
+              } catch {
+                // ignore
+              }
+            }
+          }
+
+          setStatus(
+            "loaded: " +
+            String(picked.length) +
+            " (unviewed " +
+            String(unviewed.length) +
+            " / pool " +
+            String(pool.length) +
+            ")"
+          );
+        } catch (e){
+          lastJobs = [];
+          renderTable([]);
+          setStatus("failed");
+          setError(e && e.message ? e.message : String(e));
+        }
+      }
+
+      function renderTable(jobs){
+        const tbody = document.getElementById("tbody");
+        tbody.innerHTML = jobs.map((job) => {
+          const jobIdRaw = String(job.job_id || "").trim();
+          const jobIdAttr = escapeHtml(jobIdRaw);
+          const st = jobIdRaw ? (lastStatuses[jobIdRaw] || {}) : {};
+          const starOn = !!st.bookmarked;
+          const appliedOn = !!st.applied;
+
+          const title = escapeHtml(job.title || "");
+          const company = escapeHtml(job.company || "");
+          const location = escapeHtml(job.location || "");
+          const career = escapeHtml(job.career || "");
+          const posted = escapeHtml(job.posted || "");
+          const deadline = escapeHtml(job.deadline || "");
+          const link = escapeHtml(job.link || "");
+          const tags = Array.isArray(job.tags) ? job.tags : [];
+
+          const tagBadges = tags.slice(0, 12).map(t => {
+            const hot = String(t).length <= 3 ? " hot" : "";
+            return '<span class="badge' + hot + '">' + escapeHtml(t) + "</span>";
+          }).join("");
+          const meta = '<div class="badges">' + tagBadges + "</div>";
+
+          const appliedBadge = appliedOn ? ' <span class="badge ok">신청함</span>' : "";
+          const titleHtml = link
+            ? '<a class="title" data-job-link="1" data-job-id="' + jobIdAttr + '" target="_blank" rel="noopener noreferrer" href="' + link + '">' + title + "</a>" + appliedBadge
+            : '<span class="title">' + title + "</span>" + appliedBadge;
+
+          const companyHtml = company ? ('<div class="mono">' + company + "</div>") : "";
+          const starBtn = (
+            '<button type="button" class="starBtn' + (starOn ? " on" : "") + '"' +
+              (jobIdRaw ? (' data-job-id="' + jobIdAttr + '"') : "") +
+              (jobIdRaw ? "" : " disabled") +
+              ' aria-label="bookmark" title="bookmark">' +
+              (starOn ? "★" : "☆") +
+            "</button>"
+          );
+
+          return (
+            "<tr>" +
+              "<td>" + starBtn + "</td>" +
+              '<td class="mono">' + posted + "</td>" +
+              '<td class="mono">' + deadline + "</td>" +
+              "<td>" + titleHtml + companyHtml + "</td>" +
+              "<td>" + location + "</td>" +
+              "<td>" + career + "</td>" +
+              "<td>" + meta + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        hydrateStars();
+      }
+
+      function renderBookmarkedTable(jobs){
+        const tbody = document.getElementById("bmTbody");
+        if (!tbody) return;
+        tbody.innerHTML = jobs.map((job) => {
+          const jobIdRaw = String(job.job_id || "").trim();
+          const jobIdAttr = escapeHtml(jobIdRaw);
+          const st = jobIdRaw ? (lastStatuses[jobIdRaw] || {}) : {};
+          const starOn = true;
+
+          const title = escapeHtml(job.title || "");
+          const company = escapeHtml(job.company || "");
+          const location = escapeHtml(job.location || "");
+          const career = escapeHtml(job.career || "");
+          const posted = escapeHtml(job.posted || "");
+          const deadline = escapeHtml(job.deadline || "");
+          const link = escapeHtml(job.link || "");
+          const tags = Array.isArray(job.tags) ? job.tags : [];
+
+          const tagBadges = tags.slice(0, 12).map(t => {
+            const hot = String(t).length <= 3 ? " hot" : "";
+            return '<span class="badge' + hot + '">' + escapeHtml(t) + "</span>";
+          }).join("");
+          const meta = '<div class="badges">' + tagBadges + "</div>";
+
+          const titleHtml = link
+            ? '<a class="title" data-job-link="1" data-job-id="' + jobIdAttr + '" target="_blank" rel="noopener noreferrer" href="' + link + '">' + title + "</a>"
+            : '<span class="title">' + title + "</span>";
+
+          const companyHtml = company ? ('<div class="mono">' + company + "</div>") : "";
+          const starBtn = (
+            '<button type="button" class="starBtn' + (starOn ? " on" : "") + '"' +
+              (jobIdRaw ? (' data-job-id="' + jobIdAttr + '"') : "") +
+              (jobIdRaw ? "" : " disabled") +
+              ' aria-label="bookmark" title="bookmark">' +
+              (starOn ? "★" : "☆") +
+            "</button>"
+          );
+
+          return (
+            "<tr>" +
+              "<td>" + starBtn + "</td>" +
+              '<td class="mono">' + posted + "</td>" +
+              '<td class="mono">' + deadline + "</td>" +
+              "<td>" + titleHtml + companyHtml + "</td>" +
+              "<td>" + location + "</td>" +
+              "<td>" + career + "</td>" +
+              "<td>" + meta + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        hydrateStars();
+      }
+
+      async function fetchBookmarkedJobs(){
+        const userId = getUserId();
+        const apiOrigin = getApiOrigin();
+
+        if (userId){
+          const url = (apiOrigin ? apiOrigin : "") + "/user/job/bookmarked?id=" + encodeURIComponent(userId);
+          const res = await fetch(url, { headers: { "Accept": "application/json" } });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok){
+            throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+          }
+          return Array.isArray(data.jobs) ? data.jobs : [];
+        }
+
+        const all = readGuestStatuses();
+        const ids = Object.keys(all || {}).filter((jid) => all[jid] && all[jid].bookmarked);
+        if (ids.length === 0) return [];
+
+        const url = (apiOrigin ? apiOrigin : "") + "/job/by_ids";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ job_ids: ids }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok){
+          throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+        }
+        return Array.isArray(data.jobs) ? data.jobs : [];
+      }
+
+      async function refreshBookmarkedSection(){
+        setError("", "bmErr");
+        setStatus("loading...", "bmStatus");
+        try{
+          const jobs = await fetchBookmarkedJobs();
+          lastBookmarkedJobs = jobs;
+          // Ensure star state renders correctly even if these ids weren't in the recommendation pool.
+          jobs.forEach((j) => {
+            const jid = String(j.job_id || "").trim();
+            if (!jid) return;
+            applyStatusUpdate(jid, "bookmarked", true, null);
+          });
+          renderBookmarkedTable(jobs);
+          setStatus("loaded: " + String(jobs.length), "bmStatus");
+        } catch (e){
+          lastBookmarkedJobs = [];
+          renderBookmarkedTable([]);
+          setStatus("failed", "bmStatus");
+          setError(e && e.message ? e.message : String(e), "bmErr");
+        }
+      }
+
+      function renderAppliedTable(jobs){
+        const tbody = document.getElementById("apTbody");
+        if (!tbody) return;
+        tbody.innerHTML = jobs.map((job) => {
+          const jobIdRaw = String(job.job_id || "").trim();
+          const jobIdAttr = escapeHtml(jobIdRaw);
+          const st = jobIdRaw ? (lastStatuses[jobIdRaw] || {}) : {};
+          const starOn = !!st.bookmarked;
+
+          const title = escapeHtml(job.title || "");
+          const company = escapeHtml(job.company || "");
+          const location = escapeHtml(job.location || "");
+          const career = escapeHtml(job.career || "");
+          const posted = escapeHtml(job.posted || "");
+          const deadline = escapeHtml(job.deadline || "");
+          const link = escapeHtml(job.link || "");
+          const tags = Array.isArray(job.tags) ? job.tags : [];
+
+          const tagBadges = tags.slice(0, 12).map(t => {
+            const hot = String(t).length <= 3 ? " hot" : "";
+            return '<span class="badge' + hot + '">' + escapeHtml(t) + "</span>";
+          }).join("");
+          const meta = '<div class="badges">' + tagBadges + "</div>";
+
+          const titleHtml = link
+            ? '<a class="title" data-job-link="1" data-job-id="' + jobIdAttr + '" target="_blank" rel="noopener noreferrer" href="' + link + '">' + title + "</a> <span class=\"badge ok\">신청함</span>"
+            : '<span class="title">' + title + "</span> <span class=\"badge ok\">신청함</span>";
+
+          const companyHtml = company ? ('<div class="mono">' + company + "</div>") : "";
+          const removeBtn = (
+            '<button type="button" class="removeAppliedBtn"' +
+              (jobIdRaw ? (' data-job-id="' + jobIdAttr + '"') : "") +
+              (jobIdRaw ? "" : " disabled") +
+              ' aria-label="remove from applied" title="remove from applied">X</button>'
+          );
+          const starBtn = (
+            '<button type="button" class="starBtn' + (starOn ? " on" : "") + '"' +
+              (jobIdRaw ? (' data-job-id="' + jobIdAttr + '"') : "") +
+              (jobIdRaw ? "" : " disabled") +
+              ' aria-label="bookmark" title="bookmark">' +
+              (starOn ? "★" : "☆") +
+            "</button>"
+          );
+          const actions = '<div class="apActions">' + removeBtn + starBtn + "</div>";
+
+          return (
+            "<tr>" +
+              "<td>" + actions + "</td>" +
+              '<td class="mono">' + posted + "</td>" +
+              '<td class="mono">' + deadline + "</td>" +
+              "<td>" + titleHtml + companyHtml + "</td>" +
+              "<td>" + location + "</td>" +
+              "<td>" + career + "</td>" +
+              "<td>" + meta + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        hydrateStars();
+      }
+
+      function bindAppliedRemoval(){
+        const tbody = document.getElementById("apTbody");
+        if (!tbody || tbody.dataset.apRemovalBind === "1") return;
+        tbody.dataset.apRemovalBind = "1";
+        tbody.addEventListener("click", async (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest("button.removeAppliedBtn") : null;
+          if (!btn) return;
+          const jobId = (btn.getAttribute("data-job-id") || "").trim();
+          if (!jobId) return;
+
+          btn.disabled = true;
+          setError("");
+          setError("", "bmErr");
+          setError("", "apErr");
+          try{
+            const nextStatus = await toggleAction(jobId, "applied", false, { redirectIfGuest: false });
+            applyStatusUpdate(jobId, "applied", false, nextStatus);
+            lastAppliedJobs = (lastAppliedJobs || []).filter((j) => String(j.job_id || "").trim() !== jobId);
+            renderAppliedTable(lastAppliedJobs);
+            setStatus("loaded: " + String(lastAppliedJobs.length), "apStatus");
+            renderTable(lastJobs);
+            renderBookmarkedTable(lastBookmarkedJobs);
+          } catch (err){
+            const msg = err && err.message ? err.message : String(err);
+            setError(msg);
+            setError(msg, "apErr");
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function fetchAppliedJobs(){
+        const userId = getUserId();
+        const apiOrigin = getApiOrigin();
+
+        if (userId){
+          const url = (apiOrigin ? apiOrigin : "") + "/user/job/applied?id=" + encodeURIComponent(userId);
+          const res = await fetch(url, { headers: { "Accept": "application/json" } });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok){
+            throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+          }
+          return Array.isArray(data.jobs) ? data.jobs : [];
+        }
+
+        const all = readGuestStatuses();
+        const ids = Object.keys(all || {}).filter((jid) => all[jid] && all[jid].applied);
+        if (ids.length === 0) return [];
+
+        const url = (apiOrigin ? apiOrigin : "") + "/job/by_ids";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ job_ids: ids }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok){
+          throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+        }
+        return Array.isArray(data.jobs) ? data.jobs : [];
+      }
+
+      async function refreshAppliedSection(){
+        setError("", "apErr");
+        setStatus("loading...", "apStatus");
+        try{
+          const jobs = await fetchAppliedJobs();
+          lastAppliedJobs = jobs;
+          // Ensure applied badge renders correctly even if these ids weren't in the recommendation pool.
+          jobs.forEach((j) => {
+            const jid = String(j.job_id || "").trim();
+            if (!jid) return;
+            applyStatusUpdate(jid, "applied", true, null);
+          });
+          renderAppliedTable(jobs);
+          setStatus("loaded: " + String(jobs.length), "apStatus");
+        } catch (e){
+          lastAppliedJobs = [];
+          renderAppliedTable([]);
+          setStatus("failed", "apStatus");
+          setError(e && e.message ? e.message : String(e), "apErr");
+        }
+      }
+
+      function hydrateStars(){
+        document.querySelectorAll('button.starBtn').forEach((btn) => {
+          const jobId = (btn.getAttribute("data-job-id") || "").trim();
+          if (!jobId){
+            btn.disabled = true;
+            btn.classList.remove("on");
+            btn.textContent = "☆";
+            btn.setAttribute("title", "bookmark");
+            btn.setAttribute("aria-label", "bookmark");
+            return;
+          }
+
+          const st = lastStatuses[jobId] || {};
+          const on = !!st.bookmarked;
+          btn.classList.toggle("on", on);
+          btn.textContent = on ? "★" : "☆";
+          btn.setAttribute("title", on ? "bookmarked" : "bookmark");
+          btn.setAttribute("aria-label", on ? "bookmarked" : "bookmark");
+          btn.disabled = false;
+
+          if (btn.dataset.bound === "1") return;
+          btn.dataset.bound = "1";
+          btn.addEventListener("click", async () => {
+            const nextEnabled = !btn.classList.contains("on");
+            btn.disabled = true;
+            setError("");
+            setError("", "bmErr");
+            setError("", "apErr");
+            try{
+              const nextStatus = await toggleAction(jobId, "bookmarked", nextEnabled, { redirectIfGuest: false });
+              applyStatusUpdate(jobId, "bookmarked", nextEnabled, nextStatus);
+              renderTable(lastJobs);
+              await refreshBookmarkedSection();
+              renderAppliedTable(lastAppliedJobs);
+            } catch (e){
+              setError(e && e.message ? e.message : String(e));
+              setError(e && e.message ? e.message : String(e), "bmErr");
+              setError(e && e.message ? e.message : String(e), "apErr");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function bindAppliedMarkingTo(tbodyId){
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody || tbody.dataset.appliedBind === "1") return;
+        tbody.dataset.appliedBind = "1";
+        tbody.addEventListener("click", async (e) => {
+          const a = e.target && e.target.closest ? e.target.closest('a[data-job-link="1"]') : null;
+          if (!a) return;
+          const jobId = (a.getAttribute("data-job-id") || "").trim();
+          if (!jobId) return;
+          if (lastStatuses[jobId] && lastStatuses[jobId].applied) return;
+
+          setError("");
+          setError("", "bmErr");
+          setError("", "apErr");
+          try{
+            const appliedStatus = await toggleAction(jobId, "applied", true, { redirectIfGuest: false });
+            applyStatusUpdate(jobId, "applied", true, appliedStatus);
+            renderTable(lastJobs);
+            renderBookmarkedTable(lastBookmarkedJobs);
+            await refreshAppliedSection();
+          } catch (err){
+            setError(err && err.message ? err.message : String(err));
+            setError(err && err.message ? err.message : String(err), "bmErr");
+            setError(err && err.message ? err.message : String(err), "apErr");
+          }
+        }, { passive: true });
+      }
+
+      async function main(){
+        setError("");
+        setStatus("loading...");
+        await injectTopbar();
+        syncTopbarUser();
+        bindAppliedMarkingTo("tbody");
+        bindAppliedMarkingTo("bmTbody");
+        bindAppliedMarkingTo("apTbody");
+        bindAppliedRemoval();
+        const refreshBtn = document.getElementById("refreshBtn");
+        if (refreshBtn){
+          refreshBtn.addEventListener("click", () => refreshRecommended({ markViewed: true }));
+        }
+
+        try{
+          // If a job was shown once, don't show it again on the next visit.
+          await refreshRecommended({ markViewed: true });
+        } catch (e){
+          setStatus("failed");
+          setError(e && e.message ? e.message : String(e));
+        } finally {
+          await refreshBookmarkedSection();
+          await refreshAppliedSection();
+        }
+      }
+
+      main();
+    </script>
+  </body>
+</html>

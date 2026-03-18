@@ -17,6 +17,7 @@ from crawlingJobs.config.database import build_database_uri, load_configuration 
 MIGRATION_PATHS = [
     BASE_DIR / "crawlingJobs" / "Job" / "migrations",
     BASE_DIR / "crawlingJobs" / "saramin" / "migrations",
+    BASE_DIR / "crawlingJobs" / "user" / "migrations",
 ]
 
 

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Login</title>
+    <style>
+      :root{
+        --bg: #0b1020;
+        --panel: rgba(255,255,255,.06);
+        --text: rgba(255,255,255,.92);
+        --muted: rgba(255,255,255,.70);
+        --line: rgba(255,255,255,.12);
+        --accent: #7dd3fc;
+        --danger: #fb7185;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        --radius: 14px;
+      }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 15% 15%, rgba(125,211,252,.18), transparent 60%),
+          radial-gradient(800px 550px at 85% 0%, rgba(251,113,133,.12), transparent 55%),
+          linear-gradient(180deg, #090d1a, var(--bg));
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding: 24px 14px;
+      }
+      .card{
+        width: min(520px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.26);
+      }
+      h1{ margin: 0; font-size: 24px; letter-spacing: .2px; }
+      .sub{
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-family: var(--mono);
+        line-height: 1.5;
+      }
+      label{
+        display:block;
+        font-size: 12px;
+        color: var(--muted);
+        margin: 12px 0 6px;
+      }
+      input, button{
+        width:100%;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(0,0,0,.22);
+        color: var(--text);
+        padding: 10px 12px;
+        outline: none;
+        font-size: 14px;
+      }
+      input:focus{
+        border-color: rgba(125,211,252,.55);
+        box-shadow: 0 0 0 3px rgba(125,211,252,.12);
+      }
+      button{
+        margin-top: 14px;
+        cursor:pointer;
+        background: linear-gradient(180deg, rgba(125,211,252,.22), rgba(125,211,252,.10));
+        border-color: rgba(125,211,252,.35);
+      }
+      button:disabled{ opacity:.55; cursor:not-allowed; }
+      .row{
+        display:flex;
+        gap: 10px;
+        align-items:center;
+        justify-content:space-between;
+        margin-top: 12px;
+        font-size: 12px;
+      }
+      .row a{ color: var(--accent); text-decoration: none; }
+      .row a:hover{ text-decoration: underline; }
+      .error{
+        margin-top: 10px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--danger);
+        white-space: pre-wrap;
+      }
+      .ok{
+        margin-top: 10px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: rgba(125,211,252,.95);
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Login</h1>
+      <div class="sub">
+        `api_origin` 쿼리로 API를 지정할 수 있습니다. 예: <span id="hint"></span>
+      </div>
+
+      <form id="form">
+        <label for="id">id</label>
+        <input id="id" name="id" placeholder="your id" autocomplete="username" />
+
+        <label for="pwd">pwd</label>
+        <input id="pwd" name="pwd" type="password" placeholder="your password" autocomplete="current-password" />
+
+        <button id="submit" type="submit">로그인</button>
+      </form>
+
+      <div class="row">
+        <div class="sub">API: <span id="api"></span></div>
+        <a href="./signup.html">회원가입</a>
+      </div>
+
+      <div id="msg" class="ok" style="display:none"></div>
+      <div id="err" class="error" style="display:none"></div>
+    </div>
+
+    <script>
+      const els = {
+        form: document.getElementById("form"),
+        id: document.getElementById("id"),
+        pwd: document.getElementById("pwd"),
+        submit: document.getElementById("submit"),
+        api: document.getElementById("api"),
+        msg: document.getElementById("msg"),
+        err: document.getElementById("err"),
+        hint: document.getElementById("hint"),
+      };
+
+      function getApiOrigin(){
+        const u = new URL(location.href);
+        const api = (u.searchParams.get("api_origin") || "").trim();
+        if (api) return api;
+        // When served as static HTML (e.g. http://127.0.0.1:8000), default to the Flask API port.
+        if (location.port && location.port !== "5000"){
+          return location.protocol + "//" + location.hostname + ":5000";
+        }
+        // empty => same-origin (nginx proxy in docker, or when served by flask)
+        return "";
+      }
+
+      function showOk(text){
+        els.err.style.display = "none";
+        els.err.textContent = "";
+        els.msg.style.display = "block";
+        els.msg.textContent = text;
+      }
+      function showErr(text){
+        els.msg.style.display = "none";
+        els.msg.textContent = "";
+        els.err.style.display = "block";
+        els.err.textContent = text;
+      }
+
+      const apiOrigin = getApiOrigin();
+      els.api.textContent = apiOrigin ? apiOrigin : "(same origin)";
+      els.hint.textContent = location.origin + location.pathname + "?api_origin=http://127.0.0.1:5000";
+
+      els.form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.submit.disabled = true;
+        try{
+          const payload = { id: els.id.value, pwd: els.pwd.value };
+          const url = (apiOrigin ? apiOrigin : "") + "/user/login";
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok){
+            throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+          }
+          const userId = String(data.id || payload.id || "").trim();
+          if (userId){
+            localStorage.setItem("jobs.user_id", userId);
+          }
+          showOk("ok: " + (userId ? userId : "(unknown)"));
+          // After login, jump to the main entry (preserve ?api_origin=...).
+          setTimeout(() => {
+            location.href = "/main.html" + (location.search || "");
+          }, 350);
+        } catch (err){
+          showErr(err && err.message ? err.message : String(err));
+        } finally {
+          els.submit.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jobs</title>
+    <style>
+      :root{
+        --bg: #0b1020;
+        --text: rgba(255,255,255,.92);
+        --muted: rgba(255,255,255,.70);
+        --line: rgba(255,255,255,.12);
+        --accent: #7dd3fc;
+        --accent2: #fbbf24;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 15% 15%, rgba(125,211,252,.18), transparent 60%),
+          radial-gradient(800px 550px at 85% 0%, rgba(251,191,36,.14), transparent 55%),
+          radial-gradient(700px 550px at 75% 85%, rgba(251,113,133,.12), transparent 55%),
+          linear-gradient(180deg, #090d1a, var(--bg));
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding: 24px 14px;
+      }
+      .card{
+        width: min(720px, 100%);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: rgba(255,255,255,.06);
+        padding: 18px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.26);
+      }
+      .mono{
+        font-family: var(--mono);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .btns{
+        display:flex;
+        gap: 10px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      a.btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap: 8px;
+        padding: 11px 12px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: rgba(0,0,0,.22);
+        color: var(--text);
+        text-decoration: none;
+        font-family: var(--mono);
+        font-size: 13px;
+        min-width: 220px;
+      }
+      a.btn.primary{
+        background: linear-gradient(180deg, rgba(125,211,252,.22), rgba(125,211,252,.10));
+        border-color: rgba(125,211,252,.35);
+      }
+      a.btn.secondary{
+        background: linear-gradient(180deg, rgba(251,191,36,.18), rgba(251,191,36,.08));
+        border-color: rgba(251,191,36,.30);
+      }
+      a.btn:hover{
+        transform: translateY(-1px);
+      }
+      a.btn:active{
+        transform: translateY(0px);
+      }
+      @media (max-width: 560px){
+        a.btn{ min-width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div style="font-size:18px;font-weight:650;letter-spacing:.2px;">Jobs</div>
+      <div class="mono" style="margin-top:8px;">원하는 화면을 선택하세요.</div>
+      <div class="btns">
+        <a id="goJobs" class="btn primary" href="./search/job.html">채용 검색</a>
+        <a id="goRec" class="btn secondary" href="search/user.html">추천 (최신 5개)</a>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // Preserve query/hash (e.g. ?api_origin=...) in navigation links.
+        const q = location.search || "";
+        const h = location.hash || "";
+        const jobs = new URL("./search/job.html", location.href);
+        jobs.search = q;
+        jobs.hash = h;
+        const rec = new URL("./search/recomment.html", location.href);
+        rec.search = q;
+        rec.hash = h;
+
+        document.getElementById("goJobs").href = jobs.toString();
+        document.getElementById("goRec").href = rec.toString();
+      })();
+    </script>
+  </body>
+</html>

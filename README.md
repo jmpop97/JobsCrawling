@@ -12,12 +12,29 @@ crawlingJobs은 Flask 기반의 Saramin 데이터 수집 서비스 템플릿으�
 - `main.py` – 로컬에서 앱을 실행하기 위한 진입점입니다.
 
 ## 실행하기
+
+### 로컬 (Python/venv)
 1. `python -m venv .venv` (필요한 경우 가상환경을 생성)
 2. `.\.venv\Scripts\activate` (Windows PowerShell에서)
 3. `pip install -r requirements.txt` (`requests`, `beautifulsoup4`도 함께 설치됩니다)
 4. `python main.py`
 
 `python main.py`는 서버를 띄우기 전에 DB 마이그레이션을 먼저 실행합니다. (이미 적용된 마이그레이션은 스킵)
+
+실행 후 접속:
+- API:
+  - `GET http://127.0.0.1:5000/job/?page=1&page_count=10`
+  - `GET http://127.0.0.1:5000/saramin/?page=1&page_count=10`
+
+### HTML UI (8000 포트)
+`main.py`가 `html/` 폴더를 정적 서버로 같이 띄웁니다. (기본: `8000`, 끄려면 `UI_PORT=0`)
+
+접속:
+- `http://127.0.0.1:8000/search/job.html?api_origin=http://127.0.0.1:5000`
+
+직접 정적 서버를 띄우고 싶으면:
+- `python -m http.server 8000 -d html`
+- 접속: `http://127.0.0.1:8000/search/job.html?api_origin=http://127.0.0.1:5000`
 
 ## Saramin 연동
 - `SaraminJobRepository`가 기본 헤더와 쿼리 파라미터로 Saramin을 조회하고 BeautifulSoup으로 `div.list_item`을 파싱합니다.
@@ -54,6 +71,15 @@ crawlingJobs은 Flask 기반의 Saramin 데이터 수집 서비스 템플릿으�
 
 ## Docker
 
-1. `docker compose build`로 앱 이미지를 만들고, `docker compose up`으로 Flask 앱과 MySQL을 함께 띄웁니다.
-2. Compose는 `.env.default`를 env_file로 사용하므로 필요한 값을 `.env`에 덮어쓰면 자동으로 반영됩니다. `.env` 파일은 커밋되지 않으며, 내부의 `JOB_DB_*` 설정이 MySQL 구성에 그대로 전달됩니다.
-3. MySQL이 기동한 뒤 `docker compose exec app python main.py`나 `curl http://127.0.0.1:5000/saramin/`로 API를 호출해 정상 작동을 확인합니다.
+1. `docker compose up --build`로 Flask 앱과 MySQL을 함께 띄웁니다.
+2. 앱(API)은 호스트의 `http://127.0.0.1:5000`로 노출됩니다. (Compose에서 `5000:5000` 포트 매핑)
+3. HTML UI는 별도 `ui`(nginx) 컨테이너로 호스트의 `http://127.0.0.1:8000`에 노출됩니다. (Compose에서 `8000:80` 포트 매핑, `/job/`, `/saramin/`은 앱으로 프록시)
+
+접속:
+- HTML UI: `http://127.0.0.1:8000/search/job.html`
+- API:
+  - `GET http://127.0.0.1:5000/job/?page=1&page_count=10`
+  - `GET http://127.0.0.1:5000/saramin/?page=1&page_count=10`
+
+중지:
+- `docker compose down`
